@@ -16,6 +16,21 @@ builder.Services.AddControllers();
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     var postgres = builder.Configuration.GetConnectionString("Postgres");
+    if (Uri.TryCreate(postgres, UriKind.Absolute, out var databaseUri)
+        && databaseUri.Scheme is "postgres" or "postgresql")
+    {
+        var credentials = databaseUri.UserInfo.Split(':', 2);
+        postgres = new Npgsql.NpgsqlConnectionStringBuilder
+        {
+            Host = databaseUri.Host,
+            Port = databaseUri.Port > 0 ? databaseUri.Port : 5432,
+            Database = databaseUri.AbsolutePath.TrimStart('/'),
+            Username = Uri.UnescapeDataString(credentials[0]),
+            Password = credentials.Length > 1 ? Uri.UnescapeDataString(credentials[1]) : string.Empty,
+            SslMode = Npgsql.SslMode.Require,
+            TrustServerCertificate = true
+        }.ConnectionString;
+    }
     if (!string.IsNullOrWhiteSpace(postgres))
         options.UseNpgsql(postgres);
     else
