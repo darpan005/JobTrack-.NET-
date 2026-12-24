@@ -44,4 +44,26 @@ npm run build
 npm run lint
 ```
 
-The API uses SQL Server and JWT settings from `JobTrackerApi/appsettings.json` and environment-specific configuration. Set a private JWT signing key through `Jwt__Key` when deploying; do not use a development key in production.
+Local development uses SQL Server Express from `JobTrackerApi/appsettings.json`; Render can use PostgreSQL through `ConnectionStrings__Postgres`. Set a private JWT signing key through `Jwt__Key` when deploying; do not use a development key in production.
+
+## Deploy
+
+The Vercel frontend and Render API should use this repository (`darpan005/JobTrack-.NET-`) as separate services.
+
+### Render API
+
+Create a Docker Web Service from the repository. Use the repository root and `Dockerfile`, then configure:
+
+- `ASPNETCORE_ENVIRONMENT=Production`
+- `ASPNETCORE_HTTP_PORTS=10000`
+- `ConnectionStrings__Postgres` linked to the existing PostgreSQL database
+- `Jwt__Key` as a generated secret
+- `Jwt__Issuer=JobTrackerApi`
+- `Jwt__Audience=JobTrackerClient`
+- `Cors__AllowedOrigins__0` as the deployed Vercel site origin
+
+The API creates its own `jobtrack_users` and `jobtrack_applications` tables, keeping older tracker tables untouched. Render’s free database limit means the existing database must be linked instead of creating a second free database.
+
+### Vercel frontend
+
+Import the repository as a new project, set Root Directory to `job-tracker-client`, and add `VITE_API_URL` with the Render API URL ending in `/api`. Vercel detects the Vite build settings from the client package.
