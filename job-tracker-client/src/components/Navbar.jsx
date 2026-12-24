@@ -1,30 +1,30 @@
-import React, { useContext } from "react";
+import { useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AuthContext } from "../context/AuthContext";
-import { Briefecase, LogOut, User } from "lucide-react";
-import "../styles.Navbar.css";
+import { AuthContext } from "../context/authContextValue";
+import { Briefcase, LogOut, User } from "lucide-react";
+import "../styles/Navbar.css";
 
 const Navbar = () => {
-  const { user, logout } = usseContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    Logout();
+    logout();
     navigate("/login");
   };
 
   return (
     <nav className="navbar">
-      <link to="/" className="nav-brand">
+      <Link to="/" className="nav-brand">
         <Briefcase size={22} />
         <span>Job Tracker</span>
-      </link>
+      </Link>
       <div>
         {user ? (
           <div className="nav-user-section">
             <span className="user-badge">
               <User size={16} />
-              {user.Name}
+              {user.name || user.email}
             </span>
             <button onClick={handleLogout} className="btn-logout">
               <LogOut size={16} />

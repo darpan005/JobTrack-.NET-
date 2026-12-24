@@ -20,15 +20,16 @@ public class AuthService : IAuthService
         _config = config;
     }
 
-    public async Task<string> RegisterAsync(RegisterDto dto)
+    public async Task<string?> RegisterAsync(RegisterDto dto)
     {
-        if(await _context.Users.AnyAsync(u => u.Email == dto.Email))
+        var email = dto.Email.Trim().ToLowerInvariant();
+        if(await _context.Users.AnyAsync(u => u.Email == email))
         return null;
 
         var user = new User
         {
-            Name = dto.Name,
-            Email = dto.Email,
+            Name = dto.Name.Trim(),
+            Email = email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
             Role="User"
         };
@@ -39,9 +40,10 @@ public class AuthService : IAuthService
     }
 
 
-    public async Task<string> LoginAsync(LoginDto dto)
+    public async Task<string?> LoginAsync(LoginDto dto)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u=>u.Email==dto.Email);
+        var email = dto.Email.Trim().ToLowerInvariant();
+        var user = await _context.Users.FirstOrDefaultAsync(u=>u.Email==email);
         if(user==null || !BCrypt.Net.BCrypt.Verify(dto.Password,user.PasswordHash))
         return null;
 
@@ -65,7 +67,7 @@ public class AuthService : IAuthService
             issuer: _config["Jwt:Issuer"],
             audience: _config["Jwt:Audience"],
             claims: claims,
-            expires: DateTime.Now.AddHours(7),
+            expires: DateTime.UtcNow.AddHours(7),
             signingCredentials: creds
         );
 

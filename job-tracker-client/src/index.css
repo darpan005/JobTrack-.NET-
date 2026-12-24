@@ -7,6 +7,11 @@
 }
 
 body {
-  background-color: #f1f5f9;
-  color: #0f172a;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #f5f7f4;
+  color: #203128;
 }
+
+button, input, select { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #91b49c; outline-offset: 2px; }

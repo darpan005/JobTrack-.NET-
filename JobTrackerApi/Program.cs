@@ -14,7 +14,13 @@ builder.Services.AddControllers();
 
 //Database Connection
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    var postgres = builder.Configuration.GetConnectionString("Postgres");
+    if (!string.IsNullOrWhiteSpace(postgres))
+        options.UseNpgsql(postgres);
+    else
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+});
 
 //Dependency Injection
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -25,14 +31,18 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
+        var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+            ?? ["http://localhost:5173"];
+        policy.WithOrigins(origins)
                 .AllowAnyHeader()
                 .AllowAnyMethod();
     });
 });
 
 //JWT Authentication Setup
-var jwtKey = builder.Configuration["Jwt:Key"]!;
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+    throw new InvalidOperationException("Jwt:Key must be configured before the API can start.");
 var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
 
 builder.Services.AddAuthentication(options =>
@@ -60,7 +70,10 @@ builder.Services.AddAuthorization();
 //Application Pipeline Middleware
 var app = builder.Build();
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseCors("AllowReactApp");
 
@@ -68,6 +81,27 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
+app.MapGet("/health", async (AppDbContext db) =>
+{
+    try
+    {
+        if (!await db.Database.CanConnectAsync())
+            return Results.Problem("Database connection is unavailable.", statusCode: 503);
+        return Results.Ok(new { status = "ok", database = "connected" });
+    }
+    catch
+    {
+        return Results.Problem("Database connection is unavailable.", statusCode: 503);
+    }
+});
+
 app.MapControllers();
+
+if (!app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.EnsureCreatedAsync();
+}
 
 app.Run();

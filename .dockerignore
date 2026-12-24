@@ -1,0 +1,5 @@
+.git
+**/bin
+**/obj
+job-tracker-client/node_modules
+job-tracker-client/dist
