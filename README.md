@@ -62,7 +62,9 @@ Create a Docker Web Service from the repository. Use the repository root and `Do
 - `Jwt__Audience=JobTrackerClient`
 - `Cors__AllowedOrigins__0` as the deployed Vercel site origin
 
-The API creates its own `jobtrack_users` and `jobtrack_applications` tables, keeping older tracker tables untouched. Render’s free database limit means the existing database must be linked instead of creating a second free database.
+The API creates its own `jobtrack_users` and `jobtrack_applications` tables, keeping older tracker tables untouched. The API also accepts a PostgreSQL URL in `DATABASE_URL` when `ConnectionStrings__Postgres` is empty. Keep credentials in the hosting environment. Use the existing database to retain saved accounts and jobs.
+
+Use `/live` for process liveness and `/health` for database readiness. The first health or API request initializes the tables. If setup fails, the API returns HTTP 503 and retries on the next request after five seconds.
 
 ### Vercel frontend
 
